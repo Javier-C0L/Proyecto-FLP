@@ -238,6 +238,19 @@
   (expression ("insert-val-vector" "(" expression "," expression "," expression ")") insert-val-vector-exp)
 
   
+ ;3. Diccionarios mutables
+  ;se crean con {"Juan" : 25, "Ana" : 30} o con make-dict("Juan" : 25, "Ana" : 30)
+  ;las claves no se repiten y los valores si se pueden cambiar
+
+  (dict-entry (expression ":" expression) un-dict-entry) ; una pareja clave : valor
+  (expression ("{" (separated-list dict-entry ",") "}") dict-lit-exp)
+  (expression ("make-dict" "(" (separated-list dict-entry ",") ")") make-dict-exp)
+  (expression ("dict?" "(" expression ")") dict?-exp)
+  (expression ("ref-dict" "(" expression "," expression ")") ref-dict-exp)
+  (expression ("set-dict" "(" expression "," expression "," expression ")") set-dict-exp)
+  (expression ("append-dict" "(" expression "," expression "," expression ")") append-dict-exp)
+  (expression ("keys-dict" "(" expression ")") keys-dict-exp)
+  (expression ("values-dict" "(" expression ")") values-dict-exp)
 
   )
 )
@@ -341,6 +354,11 @@
 
   (void-val)
 
+  
+  ;; Parte 4 - Yair: valor de los diccionarios.
+  ;; Tambien es mutable, asi que guarda una celda igual que el vector: #(parejas tipo-clave tipo-valor)
+  ;; parejas es una lista de (clave . valor)
+  (dict-val (celda_dict vector?))
 
   ;;Parte 4- Yair : tipos compuestos
   ;;Valor de las listas, este lo que hace es guardar los elementos
@@ -1018,8 +1036,19 @@
       ;; (vector-ref celda 0) saca la lista de elementos de la celda.
       (vector-val (celda)
                   (string-append "[" (juntar-textos (map exp-val->string (vector-ref celda 0)) ", ") "]"))
+
       
-    )
+      ;; Un diccionario se muestra como {"nombre": edad, "yair": 23}
+      ;; a cada pareja le pega la clave, ": " y el valor, y despues las junta con ", "
+      (dict-val (celda)
+                (string-append "{"
+                               (juntar-textos (map (lambda (pareja)
+                                                     (string-append (exp-val->string (car pareja)) ": "
+                                                                    (exp-val->string (cdr pareja))))
+                                                   (vector-ref celda 0))
+                                              ", ")
+                               "}"))
+    ) 
   )
 )
 
@@ -1416,7 +1445,7 @@
           (vector-val (celda) (bool-val #t))
           (else (bool-val #f))))
 
-      ;; Pendientes: se implementan en la siguiente pieza.
+      
       
       
       (ref-vector-exp (v pos) ; saca el elemento que esta en la posicion pos
@@ -1460,6 +1489,16 @@
               (revisar-tipo 'insert-val-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
               (vector-set! celda 0 (meter-en (vector-ref celda 0) nuevo i))
               (vector-val celda)))
+
+      
+      (dict-lit-exp (entradas) (eopl:error 'dict "Falta implementacion"))
+      (make-dict-exp (entradas) (eopl:error 'make-dict "Falta implementacion"))
+      (dict?-exp (x) (eopl:error 'dict? "Falta implementacion"))
+      (ref-dict-exp (d k) (eopl:error 'ref-dict "Falta implementacion"))
+      (set-dict-exp (d k v) (eopl:error 'set-dict "Falta implementacion"))
+      (append-dict-exp (d k v) (eopl:error 'append-dict "Falta implementacion"))
+      (keys-dict-exp (d) (eopl:error 'keys-dict "Falta implementacion"))
+      (values-dict-exp (d) (eopl:error 'values-dict "Falta implementacion"))
 
          )
   )
