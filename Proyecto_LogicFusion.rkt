@@ -1514,6 +1514,8 @@
             (let* ((celda (sacar-celda-dict (eval-expression d env) 'set-dict))
                    (clave (eval-expression k env))
                    (nuevo (eval-expression v env)))
+              (revisar-tipo 'set-dict (vector-ref celda 2) nuevo) ; el valor nuevo tiene que ser del tipo de los valores
+              
               (if (buscar-pareja (vector-ref celda 0) clave)
                   (begin
                     (vector-set! celda 0 (cambiar-valor (vector-ref celda 0) clave nuevo))
@@ -1529,6 +1531,10 @@
                   (eopl:error 'append-dict "La clave ~a ya existe, para cambiarla use set-dict"
                               (exp-val->string clave))
                   (begin
+
+                    (revisar-tipo 'append-dict (vector-ref celda 1) clave) ; la clave tiene que ser del tipo de las claves
+                    (revisar-tipo 'append-dict (vector-ref celda 2) nuevo) ; el valor tiene que ser del tipo de los valores
+                    
                     (vector-set! celda 0 (append (vector-ref celda 0) (list (cons clave nuevo))))
                     (dict-val celda)))))
 
@@ -1755,6 +1761,13 @@
          (else #f)))
 
       
+      ((eqv? (car type_sym) 'dict) ; dict<K,V>: igual que el vector pero con dos tipos (claves y valores)
+       (cases exp-val val
+         (dict-val (celda)
+                   (marcar-tipo-dict celda (cadr type_sym) (caddr type_sym)))
+         (else #f)))
+
+      
       (else #t))))
 
 ;; Auxiliares de vectores 
@@ -1896,6 +1909,25 @@
                pareja))
          parejas)))
 
+
+;; Le pone los tipos al diccionario cuando se declara (dict<string, int> d = ...)
+;; misma idea que marcar-tipo, pero revisa las claves (car) y los valores (cdr) por separado
+(define marcar-tipo-dict
+  (lambda (celda tipo-clave tipo-valor)
+    (let ((parejas (vector-ref celda 0)))
+      (cond
+        ((eqv? (vector-ref celda 1) 'sin-tipo)
+         (if (and (compatibilidad? tipo-clave (map car parejas))
+                  (compatibilidad? tipo-valor (map cdr parejas)))
+             (begin
+               (vector-set! celda 1 tipo-clave)
+               (vector-set! celda 2 tipo-valor)
+               #t)
+             #f))
+        ((and (equal? (vector-ref celda 1) tipo-clave)
+              (equal? (vector-ref celda 2) tipo-valor)) #t)
+        ((and (eqv? tipo-clave 'void) (eqv? tipo-valor 'void)) #t)
+        (else #f)))))
 
 
 
