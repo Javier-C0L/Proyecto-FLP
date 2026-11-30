@@ -1417,15 +1417,50 @@
           (else (bool-val #f))))
 
       ;; Pendientes: se implementan en la siguiente pieza.
-      (ref-vector-exp (v pos) (eopl:error 'ref-vector "Falta implementacion"))
-      (set-vector-exp (v pos x) (eopl:error 'set-vector "Falta implementacion"))
-      (append-vector-exp (v x) (eopl:error 'append-vector "Falta implementacion"))
-      (delete-val-vector-exp (v pos) (eopl:error 'delete-val-vector "Falta implementacion"))
-      (insert-val-vector-exp (v x pos) (eopl:error 'insert-val-vector "Falta implementacion"))
       
-    )
+      
+      (ref-vector-exp (v pos) ; saca el elemento que esta en la posicion pos
+            (let ((celda (sacar-celda (eval-expression v env) 'ref-vector))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'ref-vector i (length (vector-ref celda 0)))
+              (list-ref (vector-ref celda 0) i)))
+
+
+      (set-vector-exp (v pos x) ; cambia el valor de esa posicion por x, aqui se ve que es mutable
+            (let ((celda (sacar-celda (eval-expression v env) 'set-vector))
+                  (i (expval->number (eval-expression pos env)))
+                  (nuevo (eval-expression x env)))
+              (revisar-posicion 'set-vector i (length (vector-ref celda 0)))
+              (vector-set! celda 0 (cambiar-en (vector-ref celda 0) i nuevo))
+              (vector-val celda)))
+
+
+      (append-vector-exp (v x) ; agrega x al final del vector
+            (let ((celda (sacar-celda (eval-expression v env) 'append-vector))
+                  (nuevo (eval-expression x env)))
+              (vector-set! celda 0 (append (vector-ref celda 0) (list nuevo)))
+              (vector-val celda)))
+
+
+      (delete-val-vector-exp (v pos) ; borra el de esa posicion y los demas se corren a la izquierda
+            (let ((celda (sacar-celda (eval-expression v env) 'delete-val-vector))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'delete-val-vector i (length (vector-ref celda 0)))
+              (vector-set! celda 0 (quitar-en (vector-ref celda 0) i))
+              (vector-val celda)))
+
+
+      (insert-val-vector-exp (v x pos) ; mete x en pos y los demas se corren a la derecha
+            (let ((celda (sacar-celda (eval-expression v env) 'insert-val-vector))
+                  (nuevo (eval-expression x env))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'insert-val-vector i (+ (length (vector-ref celda 0)) 1)) ; +1 porque se puede meter al final
+              (vector-set! celda 0 (meter-en (vector-ref celda 0) nuevo i))
+              (vector-val celda)))
+
+         )
   )
-)
+) 
  
 
 ;; =========================================================================
@@ -1647,5 +1682,43 @@
     (if (<= n 0)
         '()
         (cons v (repetir (- n 1) v)))))
+
+1:52 pm
+;; Saca la celda del vector, si no es vector da error (igual que expval->lista)
+(define sacar-celda
+  (lambda (val nombre)
+    (cases exp-val val
+      (vector-val (celda) celda)
+      (else (eopl:error nombre "Se esperaba un vector y el resultado fue : ~s"
+                        (exp-val->string val))))))
+
+;; Revisa que la posicion exista, si no da error
+(define revisar-posicion
+  (lambda (nombre i limite)
+    (if (and (integer? i) (>= i 0) (< i limite))
+        #t
+        (eopl:error nombre "Posicion invalida: ~s (el limite es ~s)" i limite))))
+
+;; Cambia el elemento de la posicion i por v (va bajando hasta llegar a i)
+(define cambiar-en
+  (lambda (ls i v)
+    (if (zero? i)
+        (cons v (cdr ls))
+        (cons (car ls) (cambiar-en (cdr ls) (- i 1) v)))))
+
+;; Quita el elemento de la posicion i
+(define quitar-en
+  (lambda (ls i)
+    (if (zero? i)
+        (cdr ls)
+        (cons (car ls) (quitar-en (cdr ls) (- i 1))))))
+
+;; Mete v en la posicion i
+;; Mete v en la posicion i
+(define meter-en
+  (lambda (ls v i)
+    (if (zero? i)
+        (cons v ls)
+        (cons (car ls) (meter-en (cdr ls) v (- i 1))))))
 
 
