@@ -429,8 +429,20 @@
              #t)
            (else #f))) ;; Evaluación de procedimiento (revisar).
 
+        ;;Parte 4 - yair - TIPOSCOMPUESTOS
+        ; list<T>, vector<T> y dict<K,V> no llegan como un símbolo (int, bool),
+        ;; sino como una lista: list<int> llega como (list int).
+        ;; pair? pregunta si es una lista; si lo es, se revisa en mi función
+        ;;verificar_tipo_compuesto (al final del archivo).
+        ;; Va antes del else porque el else acepta todo sin revisar.}
+        ; pair? def: ¿esto es una lista con al menos un elemento?"
+        ((pair? type-sym)
+         (verificar_tipo_compuesto type-sym val))
+
         (else #t)
       )
+
+      
     )
   )
 )
@@ -1550,6 +1562,27 @@
       (list-val (component) component)
       (else (eopl:error nombre "Se esperaba una lista y el resultado fue : ~s"
                         (exp-val->string val))))))
+
+;;Revisa sii todoss los vlores de una lista cumplen un tipo
+(define compatibilidad?
+  (lambda (tipo valores)
+  (cond
+    ((null? valores) #t)
+    ((check-type-compat tipo (car valores))
+     (compatibilidad? tipo (cdr valores)))
+    (else #f))))
+
+;; Cuando el tipo es compuesto
+
+(define verificar_tipo_compuesto
+  (lambda (type_sym val)
+    (cond
+      ((eqv? (car type_sym) 'list)
+       (cases exp-val val
+         (list-val(component)
+                  (compatibilidad? (cadr type_sym) component))
+         (else #f)))
+      (else #t))))
 
 
 
