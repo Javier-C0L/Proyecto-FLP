@@ -1502,8 +1502,25 @@
               (dict-val (celda) (bool-val #t))
               (else (bool-val #f))))
       
-      (ref-dict-exp (d k) (eopl:error 'ref-dict "Falta implementacion"))
-      (set-dict-exp (d k v) (eopl:error 'set-dict "Falta implementacion"))
+            (ref-dict-exp (d k) ; saca el valor de la clave k, si no existe da error
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'ref-dict))
+                   (clave (eval-expression k env))
+                   (pareja (buscar-pareja (vector-ref celda 0) clave)))
+              (if pareja
+                  (cdr pareja)
+                  (eopl:error 'ref-dict "La clave ~a no existe" (exp-val->string clave)))))
+
+      (set-dict-exp (d k v) ; cambia el valor de una clave que YA existe, aqui se ve que es mutable
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'set-dict))
+                   (clave (eval-expression k env))
+                   (nuevo (eval-expression v env)))
+              (if (buscar-pareja (vector-ref celda 0) clave)
+                  (begin
+                    (vector-set! celda 0 (cambiar-valor (vector-ref celda 0) clave nuevo))
+                    (dict-val celda))
+                  (eopl:error 'set-dict "La clave ~a no existe, para agregarla use append-dict"
+                              (exp-val->string clave)))))
+
       (append-dict-exp (d k v) (eopl:error 'append-dict "Falta implementacion"))
       (keys-dict-exp (d) (eopl:error 'keys-dict "Falta implementacion"))
       (values-dict-exp (d) (eopl:error 'values-dict "Falta implementacion"))
@@ -1846,6 +1863,24 @@
   (lambda (parejas)
     (revisar-repetidas parejas '())
     (dict-val (vector parejas 'sin-tipo 'sin-tipo))))
+
+
+;; Saca la celda del diccionario, si no es diccionario da error (igual que sacar-celda)
+(define sacar-celda-dict
+  (lambda (val nombre)
+    (cases exp-val val
+      (dict-val (celda) celda)
+      (else (eopl:error nombre "Se esperaba un diccionario y el resultado fue : ~s"
+                        (exp-val->string val))))))
+
+;; Cambia el valor de la pareja que tiene esa clave, las demas quedan igual
+(define cambiar-valor
+  (lambda (parejas clave nuevo)
+    (map (lambda (pareja)
+           (if (valores-iguales? (car pareja) clave)
+               (cons (car pareja) nuevo)
+               pareja))
+         parejas)))
 
 
 
