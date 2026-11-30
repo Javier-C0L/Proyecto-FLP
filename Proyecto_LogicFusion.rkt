@@ -1683,7 +1683,7 @@
         '()
         (cons v (repetir (- n 1) v)))))
 
-1:52 pm
+
 ;; Saca la celda del vector, si no es vector da error (igual que expval->lista)
 (define sacar-celda
   (lambda (val nombre)
