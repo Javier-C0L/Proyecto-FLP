@@ -1935,11 +1935,99 @@
 
 
 
+;;,PRUEBAS PARTE 4 YAIR (LISTAS, VESCTORES Y DICCIONARIO)
+
+(define prueba_yair
+  "GLOBALS {
+    list<int> nums1 = make-list(1, 2, 3);
+    list<float> nums2 = make-list(1.5, 2.3, 3.8);
+    vector<int> nums3 = [1, 2, 3];
+    vector<float> nums4 = [1.5, 2.3, 3.8];
+    dict<string, int> edades = {\"Yair\" : 25, \"Javier\" : 58};
+    dict<string, void> datos = {\"Nombre\" : \"Luis\", \"Edad\" : 58, \"Casado\" : True};
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(nums1, nums2, nums3, nums4);
+        print(edades, datos);
+        nums3
+      }
+    }
+  }")
+
+
+;; Listas: todas las primitivas
+;; Sale: 1 (2 3) (1 2 3 4 5) 3 3 / True False True False / (1 2 3)
+;; la ultima linea muestra que l no cambio (es inmutable)
+(define prueba_yair_listas
+  "GLOBALS {
+    list<int> l = make-list(1, 2, 3);
+    list<int> vacia = empty;
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(head(l), tail(l), append(l, make-list(4, 5)), ref-list(l, 2), length(l));
+        print(empty?(vacia), empty?(l), list?(l), list?(5));
+        print(l);
+        l
+      }
+    }
+  }")
 
 
 
 
+;; Vectores: todas las primitivas y un for que recorre el vector
+;; Sale: [10, 2, 3, 4] / [10, 3, 4] / [10, 99, 3, 4] 99 4 True ["x", "x"] / "suma" 116
+(define prueba_yair_vectores
+  "GLOBALS {
+    vector<int> v = [1, 2, 3];
+    vector<string> nombres = make-vector(2, \"x\");
+    int i = 0;
+    int suma = 0;
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        set-vector(v, 0, 10);
+        append-vector(v, 4);
+        print(v);
+        delete-val-vector(v, 1);
+        print(v);
+        insert-val-vector(v, 99, 1);
+        print(v, ref-vector(v, 1), length(v), vector?(v), nombres);
+        for (i -> 0 ; (i < length(v)) ; i -> (i + 1)) {
+          suma -> (suma + ref-vector(v, i))
+        };
+        print(\"suma\", suma);
+        v
+      }
+    }
+  }")
 
+
+;; Diccionarios: todas las primitivas
+;; Sale: 30 / {"Juan": 25, "Ana": 31, "Luis": 20} {1: True, 2: False} True / ("Juan" "Ana" "Luis") (25 31 20)
+(define prueba_yair_dicts
+  "GLOBALS {
+    dict<string, int> edades = {\"Juan\" : 25, \"Ana\" : 30};
+    dict<int, bool> vistos = make-dict(1 : True);
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(ref-dict(edades, \"Ana\"));
+        set-dict(edades, \"Ana\", 31);
+        append-dict(edades, \"Luis\", 20);
+        append-dict(vistos, 2, False);
+        print(edades, vistos, dict?(edades));
+        print(keys-dict(edades), values-dict(edades));
+        edades
+      }
+    }
+  }")
 
 
 
