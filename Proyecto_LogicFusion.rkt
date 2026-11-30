@@ -1811,6 +1811,43 @@
 
 
 
+;; Auxiliares de diccionarios
+
+;; Evalua cada pareja clave : valor y devuelve una lista de parejas (clave . valor)
+(define evaluar-parejas
+  (lambda (entradas env)
+    (map (lambda (entrada)
+           (cases dict-entry entrada
+             (un-dict-entry (k v)
+                            (cons (eval-expression k env) (eval-expression v env)))))
+         entradas)))
+
+;; Busca la pareja de una clave, si no esta devuelve #f
+;; las claves se comparan con valores-iguales? (el de Jhonnier)
+(define buscar-pareja
+  (lambda (parejas clave)
+    (cond
+      ((null? parejas) #f)
+      ((valores-iguales? (car (car parejas)) clave) (car parejas))
+      (else (buscar-pareja (cdr parejas) clave)))))
+
+;; Revisa que no haya claves repetidas, si hay una da error
+(define revisar-repetidas
+  (lambda (parejas vistas)
+    (cond
+      ((null? parejas) #t)
+      ((buscar-pareja vistas (car (car parejas)))
+       (eopl:error 'dict "Clave repetida: ~a" (exp-val->string (car (car parejas)))))
+      (else (revisar-repetidas (cdr parejas) (cons (car parejas) vistas))))))
+
+;; Crea el diccionario: revisa que no haya claves repetidas y arma la celda
+;; la celda guarda: 0 = parejas, 1 = tipo de las claves, 2 = tipo de los valores
+(define nuevo-dict
+  (lambda (parejas)
+    (revisar-repetidas parejas '())
+    (dict-val (vector parejas 'sin-tipo 'sin-tipo))))
+
+
 
 
 
