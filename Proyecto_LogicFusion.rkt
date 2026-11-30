@@ -1671,7 +1671,7 @@
       }
     }
 
-    proc suma-local (int base) {
+    proc suma_local (int base) {
       return LOCALS {
         proc suma = lambda (int y) { return (y + base) };
       } {
@@ -1685,7 +1685,7 @@
         print(duplicar(5));
         print(cambiar(a));
         print(a);
-        print(suma-local(4));
+        print(suma_local(4));
         if (0) { print(100) } else { print(200) };
         if (4) { print(400) } else { print(500) };
         if (False) { print(1) } else { print(2) };
