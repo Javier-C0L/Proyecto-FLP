@@ -1431,6 +1431,7 @@
                   (i (expval->number (eval-expression pos env)))
                   (nuevo (eval-expression x env)))
               (revisar-posicion 'set-vector i (length (vector-ref celda 0)))
+              (revisar-tipo 'set-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
               (vector-set! celda 0 (cambiar-en (vector-ref celda 0) i nuevo))
               (vector-val celda)))
 
@@ -1438,6 +1439,7 @@
       (append-vector-exp (v x) ; agrega x al final del vector
             (let ((celda (sacar-celda (eval-expression v env) 'append-vector))
                   (nuevo (eval-expression x env)))
+              (revisar-tipo 'append-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
               (vector-set! celda 0 (append (vector-ref celda 0) (list nuevo)))
               (vector-val celda)))
 
@@ -1455,6 +1457,7 @@
                   (nuevo (eval-expression x env))
                   (i (expval->number (eval-expression pos env))))
               (revisar-posicion 'insert-val-vector i (+ (length (vector-ref celda 0)) 1)) ; +1 porque se puede meter al final
+              (revisar-tipo 'insert-val-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
               (vector-set! celda 0 (meter-en (vector-ref celda 0) nuevo i))
               (vector-val celda)))
 
@@ -1666,6 +1669,14 @@
          (list-val(component)
                   (compatibilidad? (cadr type_sym) component))
          (else #f)))
+      
+      ((eqv? (car type_sym) 'vector) ; vector<T>: revisa los elementos y le pone el tipo al vector
+       (cases exp-val val
+         (vector-val (celda)
+                     (marcar-tipo celda (cadr type_sym)))
+         (else #f)))
+
+      
       (else #t))))
 
 ;; Auxiliares de vectores 
@@ -1720,5 +1731,75 @@
     (if (zero? i)
         (cons v ls)
         (cons (car ls) (meter-en (cdr ls) v (- i 1))))))
+
+
+
+;; Le pone el tipo al vector cuando se declara (vector<int> v = ...)
+;; si el vector no tenia tipo, revisa que todos sus elementos sean de ese tipo y se lo guarda
+;; si ya tenia tipo, tiene que ser el mismo (o void, que acepta todo)
+(define marcar-tipo
+  (lambda (celda tipo)
+    (let ((tipo-actual (vector-ref celda 1)))
+      (cond
+        ((eqv? tipo-actual 'sin-tipo)
+         (if (compatibilidad? tipo (vector-ref celda 0))
+             (begin
+               (vector-set! celda 1 tipo)
+               #t)
+             #f))
+        ((equal? tipo-actual tipo) #t)
+        ((eqv? tipo 'void) #t)
+        (else #f)))))
+
+;; Revisa que un valor nuevo sea del tipo del vector, si no da error
+;; si el vector no tiene tipo o es void, deja meter cualquier cosa
+(define revisar-tipo
+  (lambda (nombre tipo nuevo)
+    (if (or (eqv? tipo 'sin-tipo)
+            (eqv? tipo 'void)
+            (check-type-compat tipo nuevo))
+        #t
+        (eopl:error nombre "Error de tipo: ~a no es de tipo ~a"
+                    (exp-val->string nuevo) tipo))))
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
 
