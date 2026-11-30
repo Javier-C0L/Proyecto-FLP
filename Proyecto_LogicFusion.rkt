@@ -226,6 +226,17 @@
   (expression ("ref-list" "(" expression "," expression ")") ref-list-exp)
   (expression ("length" "(" expression ")") length-exp)
 
+ ;2. Vestores mutables
+  ;estos se crean con [1 , 2 , 3] o con el mske-vector ( tamaño , valor )
+
+  (expression ("[" (separated-list expression ",") "]") vector-lit-exp)  (expression ("make-vector" "(" expression "," expression ")") make-vector-exp)
+  (expression ("vector?" "(" expression ")") vector?-exp)
+  (expression ("ref-vector" "(" expression "," expression ")") ref-vector-exp)
+  (expression ("set-vector" "(" expression "," expression "," expression ")") set-vector-exp)
+  (expression ("append-vector" "(" expression "," expression ")") append-vector-exp)
+  (expression ("delete-val-vector" "(" expression "," expression ")") delete-val-vector-exp)
+  (expression ("insert-val-vector" "(" expression "," expression "," expression ")") insert-val-vector-exp)
+
   
 
   )
@@ -337,6 +348,14 @@
   ;;Recordar que es inmutable: Ninguna primitiva lo puede cambiar, solo se crena las listas
 
   (list-val (component (list-of exp-val?)))
+  
+  ;; Parte 4 - Yair: valor de los vectores.
+  ;; El vector es MUTABLE, por eso guarda una celda de Racket: #(elementos tipo).
+  ;; Las primitivas cambian la celda con vector-set!.
+  ;; tipo empieza como 'sin-tipo y se fija al declarar la variable (vector<int>).
+  (vector-val (elegir_celda vector?))
+
+  
 )
 
 
@@ -993,6 +1012,12 @@
 
       (list-val (component)
                 (string-append "(" (juntar-textos (map exp-val->string component) " ") ")"))
+
+      
+      ;; Un vector se muestra como [1, 2, 3]
+      ;; (vector-ref celda 0) saca la lista de elementos de la celda.
+      (vector-val (celda)
+                  (string-append "[" (juntar-textos (map exp-val->string (vector-ref celda 0)) ", ") "]"))
       
     )
   )
@@ -1373,6 +1398,30 @@
       (length-exp (l)
                (num-val (length (expval->lista (eval-expression l env)'length))))
 
+      ;; =========================================================================
+      ;; Parte 4 – Yair: vectores (mutables).
+
+      ;; [1, 2, 3] -> evalúa cada elemento y crea el vector.
+      (vector-lit-exp (args)
+        (nuevo-vector (map (lambda (arg) (eval-expression arg env)) args)))
+
+      ;; make-vector(n, v) -> vector de tamaño n, con v en todas las posiciones.
+      (make-vector-exp (n v)
+        (nuevo-vector (repetir (expval->number (eval-expression n env))
+                               (eval-expression v env))))
+
+      ;; vector?(x) -> True si x es un vector.
+      (vector?-exp (x)
+        (cases exp-val (eval-expression x env)
+          (vector-val (celda) (bool-val #t))
+          (else (bool-val #f))))
+
+      ;; Pendientes: se implementan en la siguiente pieza.
+      (ref-vector-exp (v pos) (eopl:error 'ref-vector "Falta implementacion"))
+      (set-vector-exp (v pos x) (eopl:error 'set-vector "Falta implementacion"))
+      (append-vector-exp (v x) (eopl:error 'append-vector "Falta implementacion"))
+      (delete-val-vector-exp (v pos) (eopl:error 'delete-val-vector "Falta implementacion"))
+      (insert-val-vector-exp (v x pos) (eopl:error 'insert-val-vector "Falta implementacion"))
       
     )
   )
@@ -1584,5 +1633,19 @@
          (else #f)))
       (else #t))))
 
+;; Auxiliares de vectores 
+
+;; Crea un vector. La celda guarda: posición 0 = lista de elementos,
+;; posición 1 = tipo. Empieza 'sin-tipo; el tipo se fija al declarar (vector<int>).
+(define nuevo-vector
+  (lambda (elementos)
+    (vector-val (vector elementos 'sin-tipo))))
+
+;; Lista con n copias de v. Ejemplo: (repetir 3 x) -> (x x x)
+(define repetir
+  (lambda (n v)
+    (if (<= n 0)
+        '()
+        (cons v (repetir (- n 1) v)))))
 
 
