@@ -1521,10 +1521,24 @@
                   (eopl:error 'set-dict "La clave ~a no existe, para agregarla use append-dict"
                               (exp-val->string clave)))))
 
-      (append-dict-exp (d k v) (eopl:error 'append-dict "Falta implementacion"))
-      (keys-dict-exp (d) (eopl:error 'keys-dict "Falta implementacion"))
-      (values-dict-exp (d) (eopl:error 'values-dict "Falta implementacion"))
+            (append-dict-exp (d k v) ; agrega una clave NUEVA con su valor al final
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'append-dict))
+                   (clave (eval-expression k env))
+                   (nuevo (eval-expression v env)))
+              (if (buscar-pareja (vector-ref celda 0) clave)
+                  (eopl:error 'append-dict "La clave ~a ya existe, para cambiarla use set-dict"
+                              (exp-val->string clave))
+                  (begin
+                    (vector-set! celda 0 (append (vector-ref celda 0) (list (cons clave nuevo))))
+                    (dict-val celda)))))
 
+      (keys-dict-exp (d) ; devuelve una lista con todas las claves (car de cada pareja)
+            (list-val (map car (vector-ref (sacar-celda-dict (eval-expression d env) 'keys-dict) 0))))
+
+      (values-dict-exp (d) ; devuelve una lista con todos los valores (cdr de cada pareja)
+            (list-val (map cdr (vector-ref (sacar-celda-dict (eval-expression d env) 'values-dict) 0))))
+
+     
          )
   )
 ) 
