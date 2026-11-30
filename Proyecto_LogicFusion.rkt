@@ -2032,6 +2032,38 @@
 
 
 
+;; Pruebas de errores: cada una tiene que dar su error
+;; (execute-logicfusion error_yair_1) ... (execute-logicfusion error_yair_6)
+
+;; 1. una list<int> con un elemento que no es entero
+(define error_yair_1
+  "GLOBALS { list<int> l = make-list(1, 2.5); }
+   PROGRAM { proc main () { return l } }")
+
+;; 2. cambiar un elemento de un vector<int> por un bool
+(define error_yair_2
+  "GLOBALS { vector<int> v = [1, 2]; }
+   PROGRAM { proc main () { return set-vector(v, 0, True) } }")
+
+;; 3. agregar a un dict<string, int> una clave que no es string
+(define error_yair_3
+  "GLOBALS { dict<string, int> d = {\"a\" : 1}; }
+   PROGRAM { proc main () { return append-dict(d, 5, 2) } }")
+
+;; 4. posicion que no existe en el vector
+(define error_yair_4
+  "GLOBALS { vector<int> v = [1, 2]; }
+   PROGRAM { proc main () { return ref-vector(v, 5) } }")
+
+;; 5. head de una lista vacia
+(define error_yair_5
+  "GLOBALS { list<int> l = empty; }
+   PROGRAM { proc main () { return head(l) } }")
+
+;; 6. claves repetidas al crear el diccionario
+(define error_yair_6
+  "GLOBALS { dict<string, int> d = {\"a\" : 1, \"a\" : 2}; }
+   PROGRAM { proc main () { return d } }")
 
 
 
