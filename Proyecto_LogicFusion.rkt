@@ -1424,9 +1424,13 @@
                                  i (length elemento)))))
               
 
-      (length-exp (l)
-               (num-val (length (expval->lista (eval-expression l env)'length))))
+           (length-exp (l) ; cuantos elementos tiene, sirve con listas y con vectores
+               (let ((val (eval-expression l env)))
+                 (cases exp-val val
+                   (vector-val (celda) (num-val (length (vector-ref celda 0)))) ; si es vector, cuenta los de la celda
+                   (else (num-val (length (expval->lista val 'length)))))))      ; si no, tiene que ser lista
 
+      
       ;; =========================================================================
       ;; Parte 4 – Yair: vectores (mutables).
 
