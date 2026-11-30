@@ -1491,9 +1491,17 @@
               (vector-val celda)))
 
       
-      (dict-lit-exp (entradas) (eopl:error 'dict "Falta implementacion"))
-      (make-dict-exp (entradas) (eopl:error 'make-dict "Falta implementacion"))
-      (dict?-exp (x) (eopl:error 'dict? "Falta implementacion"))
+      (dict-lit-exp (entradas) ; {"a" : 1, "b" : 2} -> crea el diccionario
+            (nuevo-dict (evaluar-parejas entradas env)))
+
+      (make-dict-exp (entradas) ; make-dict("a" : 1) -> hace lo mismo que con { }
+            (nuevo-dict (evaluar-parejas entradas env)))
+
+      (dict?-exp (x) ; True si x es un diccionario
+            (cases exp-val (eval-expression x env)
+              (dict-val (celda) (bool-val #t))
+              (else (bool-val #f))))
+      
       (ref-dict-exp (d k) (eopl:error 'ref-dict "Falta implementacion"))
       (set-dict-exp (d k v) (eopl:error 'set-dict "Falta implementacion"))
       (append-dict-exp (d k v) (eopl:error 'append-dict "Falta implementacion"))
