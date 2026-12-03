@@ -207,9 +207,54 @@
     (expression
       ("print" "(" (separated-list expression ",") ")")
       print-exp)
+   
+
+
+;; =============================================================================
+;; Parte 4 – Yair: Tipos compuestos - Listas inmutables
+;; Este se crea con make-lis poruqe el binario ya contiene el "(".
+;; =============================================================================
+
+;; 1. Listas inmutables
+  (expression ("empty") empty-exp)
+  (expression ("empty?" "(" expression ")") empty?-exp)
+  (expression ("make-list" "(" (separated-list expression  ",") ")") make-list-exp)
+  (expression ("list?" "(" expression ")") list?-exp)
+  (expression ("head" "(" expression ")") head-exp)
+  (expression ("tail" "(" expression ")") tail-exp)
+  (expression ("append" "(" expression "," expression ")") append-exp)
+  (expression ("ref-list" "(" expression "," expression ")") ref-list-exp)
+  (expression ("length" "(" expression ")") length-exp)
+
+ ;2. Vestores mutables
+  ;estos se crean con [1 , 2 , 3] o con el mske-vector ( tamaño , valor )
+
+  (expression ("[" (separated-list expression ",") "]") vector-lit-exp)  (expression ("make-vector" "(" expression "," expression ")") make-vector-exp)
+  (expression ("vector?" "(" expression ")") vector?-exp)
+  (expression ("ref-vector" "(" expression "," expression ")") ref-vector-exp)
+  (expression ("set-vector" "(" expression "," expression "," expression ")") set-vector-exp)
+  (expression ("append-vector" "(" expression "," expression ")") append-vector-exp)
+  (expression ("delete-val-vector" "(" expression "," expression ")") delete-val-vector-exp)
+  (expression ("insert-val-vector" "(" expression "," expression "," expression ")") insert-val-vector-exp)
+
+  
+ ;3. Diccionarios mutables
+  ;se crean con {"Juan" : 25, "Ana" : 30} o con make-dict("Juan" : 25, "Ana" : 30)
+  ;las claves no se repiten y los valores si se pueden cambiar
+
+  (dict-entry (expression ":" expression) un-dict-entry) ; una pareja clave : valor
+  (expression ("{" (separated-list dict-entry ",") "}") dict-lit-exp)
+  (expression ("make-dict" "(" (separated-list dict-entry ",") ")") make-dict-exp)
+  (expression ("dict?" "(" expression ")") dict?-exp)
+  (expression ("ref-dict" "(" expression "," expression ")") ref-dict-exp)
+  (expression ("set-dict" "(" expression "," expression "," expression ")") set-dict-exp)
+  (expression ("append-dict" "(" expression "," expression "," expression ")") append-dict-exp)
+  (expression ("keys-dict" "(" expression ")") keys-dict-exp)
+  (expression ("values-dict" "(" expression ")") values-dict-exp)
+
   )
 )
-
+  
 ;; ===========================================================================
 ;; 3. Datatypes y parser (No crear redundancias).
 
@@ -308,6 +353,27 @@
    (saved-env environment?))
 
   (void-val)
+
+  
+  ;; Parte 4 - Yair: valor de los diccionarios.
+  ;; Tambien es mutable, asi que guarda una celda igual que el vector: #(parejas tipo-clave tipo-valor)
+  ;; parejas es una lista de (clave . valor)
+  (dict-val (celda_dict vector?))
+
+  ;;Parte 4- Yair : tipos compuestos
+  ;;Valor de las listas, este lo que hace es guardar los elementos
+  ;;De cualquier exp-val (numero, booleanos, string)
+  ;;Recordar que es inmutable: Ninguna primitiva lo puede cambiar, solo se crena las listas
+
+  (list-val (component (list-of exp-val?)))
+  
+  ;; Parte 4 - Yair: valor de los vectores.
+  ;; El vector es MUTABLE, por eso guarda una celda de Racket: #(elementos tipo).
+  ;; Las primitivas cambian la celda con vector-set!.
+  ;; tipo empieza como 'sin-tipo y se fija al declarar la variable (vector<int>).
+  (vector-val (elegir_celda vector?))
+
+  
 )
 
 
@@ -400,8 +466,20 @@
              #t)
            (else #f))) ;; Evaluación de procedimiento (revisar).
 
+        ;;Parte 4 - yair - TIPOSCOMPUESTOS
+        ; list<T>, vector<T> y dict<K,V> no llegan como un símbolo (int, bool),
+        ;; sino como una lista: list<int> llega como (list int).
+        ;; pair? pregunta si es una lista; si lo es, se revisa en mi función
+        ;;verificar_tipo_compuesto (al final del archivo).
+        ;; Va antes del else porque el else acepta todo sin revisar.}
+        ; pair? def: ¿esto es una lista con al menos un elemento?"
+        ((pair? type-sym)
+         (verificar_tipo_compuesto type-sym val))
+
         (else #t)
       )
+
+      
     )
   )
 )
@@ -923,7 +1001,7 @@
 ;; 12. Conversión de valores a cadenas.
 
 (define exp-val->string
-  (lambda (val)
+  (lambda (val) 
 
     (cases exp-val val
 
@@ -941,7 +1019,36 @@
 
       (void-val ()
         "void")
-    )
+
+
+      ;Parte 4 - Yair TIPOS COMPUESTOS
+      ;;Unna lista se muestr a como (0 1 2 3)
+      ;1: map aplica exp-val->string a cada elemento "0" "1"
+      ;2. unir-cvadenas los junta con espacios "0 1"
+      ;;3 string-append le agrega los aprentesis "( 0 1)"
+      
+
+      (list-val (component)
+                (string-append "(" (juntar-textos (map exp-val->string component) " ") ")"))
+
+      
+      ;; Un vector se muestra como [1, 2, 3]
+      ;; (vector-ref celda 0) saca la lista de elementos de la celda.
+      (vector-val (celda)
+                  (string-append "[" (juntar-textos (map exp-val->string (vector-ref celda 0)) ", ") "]"))
+
+      
+      ;; Un diccionario se muestra como {"nombre": edad, "yair": 23}
+      ;; a cada pareja le pega la clave, ": " y el valor, y despues las junta con ", "
+      (dict-val (celda)
+                (string-append "{"
+                               (juntar-textos (map (lambda (pareja)
+                                                     (string-append (exp-val->string (car pareja)) ": "
+                                                                    (exp-val->string (cdr pareja))))
+                                                   (vector-ref celda 0))
+                                              ", ")
+                               "}"))
+    ) 
   )
 )
 
@@ -1262,10 +1369,190 @@
          )
        )
       )
-    )
-  )
-)
 
+      ;; =========================================================================
+;; Parte 4. Yair Tipos compuestos.
+      
+;;Listas, Por ahora solo avisan que no estan listasss; : se implemetan despues 
+
+      
+      (empty-exp () (list-val'())) ; lista vacia 
+
+      
+      (empty?-exp (l)
+           (bool-val (null?
+              (expval->lista (eval-expression l env)'empty?)))) ;;Tru si la losta no tiene elementois 
+      
+      (make-list-exp (args)
+        (list-val (map (lambda (arg) (eval-expression arg env)) args))) ;Evalua cada elemento y los guarad en una lista
+      
+      
+      (list?-exp (li)
+           (cases exp-val (eval-expression li env)
+             (list-val (component) (bool-val #t))
+             (else (bool-val #f))))  ; True si li es una lista ,  false sino
+
+      
+      (head-exp (l)
+                (let ((elemento (expval->lista (eval-expression l env) 'head)))
+                  (if(null? elemento)
+                   (eopl:error 'head "La lista esta vacia")
+                    (car elemento)))) ; Pimer elemento y si esta vacia da error y mensaje
+
+      
+      (tail-exp (l)
+                (let ((elemento (expval->lista (eval-expression l env) 'tail)))
+                  (if(null? elemento)
+                   (eopl:error 'tail "La lista esta vacia")
+                    (list-val (cdr elemento ))))) ; Lista sin elprimer elemento solo elresto cdr
+      
+
+
+                    
+      (append-exp (l1 l2) ; Crea una lista Nueva con L1 y depsues l2 
+                  (list-val
+                  (append (expval->lista (eval-expression l1 env) 'append)
+                          (expval->lista (eval-expression l2 env) 'append))))
+
+      
+      (ref-list-exp (l pos);el elemento en laposicion (pos) este empieza en '0
+            (let ((elemento (expval->lista (eval-expression l env) 'ref-list))
+              (i(expval->number (eval-expression pos env))))
+            (if (and (integer? i) (>= i 0) (< i (length elemento)))
+                     (list-ref elemento i)
+                     (eopl:error 'ref-list "Posicion invalida: ~s (la lista tiene ~s elementos)"
+                                 i (length elemento)))))
+              
+
+           (length-exp (l) ; cuantos elementos tiene, sirve con listas y con vectores
+               (let ((val (eval-expression l env)))
+                 (cases exp-val val
+                   (vector-val (celda) (num-val (length (vector-ref celda 0)))) ; si es vector, cuenta los de la celda
+                   (else (num-val (length (expval->lista val 'length)))))))      ; si no, tiene que ser lista
+
+      
+      ;; =========================================================================
+      ;; Parte 4 – Yair: vectores (mutables).
+
+      ;; [1, 2, 3] -> evalúa cada elemento y crea el vector.
+      (vector-lit-exp (args)
+        (nuevo-vector (map (lambda (arg) (eval-expression arg env)) args)))
+
+      ;; make-vector(n, v) -> vector de tamaño n, con v en todas las posiciones.
+      (make-vector-exp (n v)
+        (nuevo-vector (repetir (expval->number (eval-expression n env))
+                               (eval-expression v env))))
+
+      ;; vector?(x) -> True si x es un vector.
+      (vector?-exp (x)
+        (cases exp-val (eval-expression x env)
+          (vector-val (celda) (bool-val #t))
+          (else (bool-val #f))))
+
+      
+      
+      
+      (ref-vector-exp (v pos) ; saca el elemento que esta en la posicion pos
+            (let ((celda (sacar-celda (eval-expression v env) 'ref-vector))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'ref-vector i (length (vector-ref celda 0)))
+              (list-ref (vector-ref celda 0) i)))
+
+
+      (set-vector-exp (v pos x) ; cambia el valor de esa posicion por x, aqui se ve que es mutable
+            (let ((celda (sacar-celda (eval-expression v env) 'set-vector))
+                  (i (expval->number (eval-expression pos env)))
+                  (nuevo (eval-expression x env)))
+              (revisar-posicion 'set-vector i (length (vector-ref celda 0)))
+              (revisar-tipo 'set-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
+              (vector-set! celda 0 (cambiar-en (vector-ref celda 0) i nuevo))
+              (vector-val celda)))
+
+
+      (append-vector-exp (v x) ; agrega x al final del vector
+            (let ((celda (sacar-celda (eval-expression v env) 'append-vector))
+                  (nuevo (eval-expression x env)))
+              (revisar-tipo 'append-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
+              (vector-set! celda 0 (append (vector-ref celda 0) (list nuevo)))
+              (vector-val celda)))
+
+
+      (delete-val-vector-exp (v pos) ; borra el de esa posicion y los demas se corren a la izquierda
+            (let ((celda (sacar-celda (eval-expression v env) 'delete-val-vector))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'delete-val-vector i (length (vector-ref celda 0)))
+              (vector-set! celda 0 (quitar-en (vector-ref celda 0) i))
+              (vector-val celda)))
+
+
+      (insert-val-vector-exp (v x pos) ; mete x en pos y los demas se corren a la derecha
+            (let ((celda (sacar-celda (eval-expression v env) 'insert-val-vector))
+                  (nuevo (eval-expression x env))
+                  (i (expval->number (eval-expression pos env))))
+              (revisar-posicion 'insert-val-vector i (+ (length (vector-ref celda 0)) 1)) ; +1 porque se puede meter al final
+              (revisar-tipo 'insert-val-vector (vector-ref celda 1) nuevo) ; el nuevo valor tiene que ser del tipo del vector
+              (vector-set! celda 0 (meter-en (vector-ref celda 0) nuevo i))
+              (vector-val celda)))
+
+      
+      (dict-lit-exp (entradas) ; {"a" : 1, "b" : 2} -> crea el diccionario
+            (nuevo-dict (evaluar-parejas entradas env)))
+
+      (make-dict-exp (entradas) ; make-dict("a" : 1) -> hace lo mismo que con { }
+            (nuevo-dict (evaluar-parejas entradas env)))
+
+      (dict?-exp (x) ; True si x es un diccionario
+            (cases exp-val (eval-expression x env)
+              (dict-val (celda) (bool-val #t))
+              (else (bool-val #f))))
+      
+            (ref-dict-exp (d k) ; saca el valor de la clave k, si no existe da error
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'ref-dict))
+                   (clave (eval-expression k env))
+                   (pareja (buscar-pareja (vector-ref celda 0) clave)))
+              (if pareja
+                  (cdr pareja)
+                  (eopl:error 'ref-dict "La clave ~a no existe" (exp-val->string clave)))))
+
+      (set-dict-exp (d k v) ; cambia el valor de una clave que YA existe, aqui se ve que es mutable
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'set-dict))
+                   (clave (eval-expression k env))
+                   (nuevo (eval-expression v env)))
+              (revisar-tipo 'set-dict (vector-ref celda 2) nuevo) ; el valor nuevo tiene que ser del tipo de los valores
+              
+              (if (buscar-pareja (vector-ref celda 0) clave)
+                  (begin
+                    (vector-set! celda 0 (cambiar-valor (vector-ref celda 0) clave nuevo))
+                    (dict-val celda))
+                  (eopl:error 'set-dict "La clave ~a no existe, para agregarla use append-dict"
+                              (exp-val->string clave)))))
+
+            (append-dict-exp (d k v) ; agrega una clave NUEVA con su valor al final
+            (let* ((celda (sacar-celda-dict (eval-expression d env) 'append-dict))
+                   (clave (eval-expression k env))
+                   (nuevo (eval-expression v env)))
+              (if (buscar-pareja (vector-ref celda 0) clave)
+                  (eopl:error 'append-dict "La clave ~a ya existe, para cambiarla use set-dict"
+                              (exp-val->string clave))
+                  (begin
+
+                    (revisar-tipo 'append-dict (vector-ref celda 1) clave) ; la clave tiene que ser del tipo de las claves
+                    (revisar-tipo 'append-dict (vector-ref celda 2) nuevo) ; el valor tiene que ser del tipo de los valores
+                    
+                    (vector-set! celda 0 (append (vector-ref celda 0) (list (cons clave nuevo))))
+                    (dict-val celda)))))
+
+      (keys-dict-exp (d) ; devuelve una lista con todas las claves (car de cada pareja)
+            (list-val (map car (vector-ref (sacar-celda-dict (eval-expression d env) 'keys-dict) 0))))
+
+      (values-dict-exp (d) ; devuelve una lista con todos los valores (cdr de cada pareja)
+            (list-val (map cdr (vector-ref (sacar-celda-dict (eval-expression d env) 'values-dict) 0))))
+
+     
+         )
+  )
+) 
+ 
 
 ;; =========================================================================
 ;; 14. Evaluación de procedimientos de programa.
@@ -1384,7 +1671,7 @@
       }
     }
 
-    proc suma-local (int base) {
+    proc suma_local (int base) {
       return LOCALS {
         proc suma = lambda (int y) { return (y + base) };
       } {
@@ -1398,7 +1685,7 @@
         print(duplicar(5));
         print(cambiar(a));
         print(a);
-        print(suma-local(4));
+        print(suma_local(4));
         if (0) { print(100) } else { print(200) };
         if (4) { print(400) } else { print(500) };
         if (False) { print(1) } else { print(2) };
@@ -1425,4 +1712,383 @@
       }
     }
   }")
+
+;Parte 4 Yair
+;;Tipós compuestos; listas, vecstgores y diccionarios
+;; Lo que realiza es unir una lista de cadenas separandolas entre ellas
+;, si no hay cadena devuelve ""
+;; si hay una sola la devuelve tal cual
+
+
+(define juntar-textos
+  (lambda (cadenas sep)
+    (cond
+      ((null? cadenas) "")
+      ((null? (cdr cadenas)) (car cadenas))
+      (else (string-append (car cadenas) sep
+                           (juntar-textos (cdr cadenas) sep))))))
+
+;Quitaremos los textos u elementos de una lita de LogicFusion
+;Si este valor no esuna losta,lanza un error econ el nombre dado en la primitiva
+
+(define expval->lista
+  (lambda (val nombre)
+    (cases exp-val val
+      (list-val (component) component)
+      (else (eopl:error nombre "Se esperaba una lista y el resultado fue : ~s"
+                        (exp-val->string val))))))
+
+;;Revisa sii todoss los vlores de una lista cumplen un tipo
+(define compatibilidad?
+  (lambda (tipo valores)
+  (cond
+    ((null? valores) #t)
+    ((check-type-compat tipo (car valores))
+     (compatibilidad? tipo (cdr valores)))
+    (else #f))))
+
+;; Cuando el tipo es compuesto
+
+(define verificar_tipo_compuesto
+  (lambda (type_sym val)
+    (cond
+      ((eqv? (car type_sym) 'list)
+       (cases exp-val val
+         (list-val(component)
+                  (compatibilidad? (cadr type_sym) component))
+         (else #f)))
+      
+      ((eqv? (car type_sym) 'vector) ; vector<T>: revisa los elementos y le pone el tipo al vector
+       (cases exp-val val
+         (vector-val (celda)
+                     (marcar-tipo celda (cadr type_sym)))
+         (else #f)))
+
+      
+      ((eqv? (car type_sym) 'dict) ; dict<K,V>: igual que el vector pero con dos tipos (claves y valores)
+       (cases exp-val val
+         (dict-val (celda)
+                   (marcar-tipo-dict celda (cadr type_sym) (caddr type_sym)))
+         (else #f)))
+
+      
+      (else #t))))
+
+;; Auxiliares de vectores 
+
+;; Crea un vector. La celda guarda: posición 0 = lista de elementos,
+;; posición 1 = tipo. Empieza 'sin-tipo; el tipo se fija al declarar (vector<int>).
+(define nuevo-vector
+  (lambda (elementos)
+    (vector-val (vector elementos 'sin-tipo))))
+
+;; Lista con n copias de v. Ejemplo: (repetir 3 x) -> (x x x)
+(define repetir
+  (lambda (n v)
+    (if (<= n 0)
+        '()
+        (cons v (repetir (- n 1) v)))))
+
+
+;; Saca la celda del vector, si no es vector da error (igual que expval->lista)
+(define sacar-celda
+  (lambda (val nombre)
+    (cases exp-val val
+      (vector-val (celda) celda)
+      (else (eopl:error nombre "Se esperaba un vector y el resultado fue : ~s"
+                        (exp-val->string val))))))
+
+;; Revisa que la posicion exista, si no da error
+(define revisar-posicion
+  (lambda (nombre i limite)
+    (if (and (integer? i) (>= i 0) (< i limite))
+        #t
+        (eopl:error nombre "Posicion invalida: ~s (el limite es ~s)" i limite))))
+
+;; Cambia el elemento de la posicion i por v (va bajando hasta llegar a i)
+(define cambiar-en
+  (lambda (ls i v)
+    (if (zero? i)
+        (cons v (cdr ls))
+        (cons (car ls) (cambiar-en (cdr ls) (- i 1) v)))))
+
+;; Quita el elemento de la posicion i
+(define quitar-en
+  (lambda (ls i)
+    (if (zero? i)
+        (cdr ls)
+        (cons (car ls) (quitar-en (cdr ls) (- i 1))))))
+
+;; Mete v en la posicion i
+;; Mete v en la posicion i
+(define meter-en
+  (lambda (ls v i)
+    (if (zero? i)
+        (cons v ls)
+        (cons (car ls) (meter-en (cdr ls) v (- i 1))))))
+
+
+
+;; Le pone el tipo al vector cuando se declara (vector<int> v = ...)
+;; si el vector no tenia tipo, revisa que todos sus elementos sean de ese tipo y se lo guarda
+;; si ya tenia tipo, tiene que ser el mismo (o void, que acepta todo)
+(define marcar-tipo
+  (lambda (celda tipo)
+    (let ((tipo-actual (vector-ref celda 1)))
+      (cond
+        ((eqv? tipo-actual 'sin-tipo)
+         (if (compatibilidad? tipo (vector-ref celda 0))
+             (begin
+               (vector-set! celda 1 tipo)
+               #t)
+             #f))
+        ((equal? tipo-actual tipo) #t)
+        ((eqv? tipo 'void) #t)
+        (else #f)))))
+
+;; Revisa que un valor nuevo sea del tipo del vector, si no da error
+;; si el vector no tiene tipo o es void, deja meter cualquier cosa
+(define revisar-tipo
+  (lambda (nombre tipo nuevo)
+    (if (or (eqv? tipo 'sin-tipo)
+            (eqv? tipo 'void)
+            (check-type-compat tipo nuevo))
+        #t
+        (eopl:error nombre "Error de tipo: ~a no es de tipo ~a"
+                    (exp-val->string nuevo) tipo))))
+
+
+
+;; Auxiliares de diccionarios
+
+;; Evalua cada pareja clave : valor y devuelve una lista de parejas (clave . valor)
+(define evaluar-parejas
+  (lambda (entradas env)
+    (map (lambda (entrada)
+           (cases dict-entry entrada
+             (un-dict-entry (k v)
+                            (cons (eval-expression k env) (eval-expression v env)))))
+         entradas)))
+
+;; Busca la pareja de una clave, si no esta devuelve #f
+;; las claves se comparan con valores-iguales? (el de Jhonnier)
+(define buscar-pareja
+  (lambda (parejas clave)
+    (cond
+      ((null? parejas) #f)
+      ((valores-iguales? (car (car parejas)) clave) (car parejas))
+      (else (buscar-pareja (cdr parejas) clave)))))
+
+;; Revisa que no haya claves repetidas, si hay una da error
+(define revisar-repetidas
+  (lambda (parejas vistas)
+    (cond
+      ((null? parejas) #t)
+      ((buscar-pareja vistas (car (car parejas)))
+       (eopl:error 'dict "Clave repetida: ~a" (exp-val->string (car (car parejas)))))
+      (else (revisar-repetidas (cdr parejas) (cons (car parejas) vistas))))))
+
+;; Crea el diccionario: revisa que no haya claves repetidas y arma la celda
+;; la celda guarda: 0 = parejas, 1 = tipo de las claves, 2 = tipo de los valores
+(define nuevo-dict
+  (lambda (parejas)
+    (revisar-repetidas parejas '())
+    (dict-val (vector parejas 'sin-tipo 'sin-tipo))))
+
+
+;; Saca la celda del diccionario, si no es diccionario da error (igual que sacar-celda)
+(define sacar-celda-dict
+  (lambda (val nombre)
+    (cases exp-val val
+      (dict-val (celda) celda)
+      (else (eopl:error nombre "Se esperaba un diccionario y el resultado fue : ~s"
+                        (exp-val->string val))))))
+
+;; Cambia el valor de la pareja que tiene esa clave, las demas quedan igual
+(define cambiar-valor
+  (lambda (parejas clave nuevo)
+    (map (lambda (pareja)
+           (if (valores-iguales? (car pareja) clave)
+               (cons (car pareja) nuevo)
+               pareja))
+         parejas)))
+
+
+;; Le pone los tipos al diccionario cuando se declara (dict<string, int> d = ...)
+;; misma idea que marcar-tipo, pero revisa las claves (car) y los valores (cdr) por separado
+(define marcar-tipo-dict
+  (lambda (celda tipo-clave tipo-valor)
+    (let ((parejas (vector-ref celda 0)))
+      (cond
+        ((eqv? (vector-ref celda 1) 'sin-tipo)
+         (if (and (compatibilidad? tipo-clave (map car parejas))
+                  (compatibilidad? tipo-valor (map cdr parejas)))
+             (begin
+               (vector-set! celda 1 tipo-clave)
+               (vector-set! celda 2 tipo-valor)
+               #t)
+             #f))
+        ((and (equal? (vector-ref celda 1) tipo-clave)
+              (equal? (vector-ref celda 2) tipo-valor)) #t)
+        ((and (eqv? tipo-clave 'void) (eqv? tipo-valor 'void)) #t)
+        (else #f)))))
+
+
+
+;;,PRUEBAS PARTE 4 YAIR (LISTAS, VESCTORES Y DICCIONARIO)
+
+(define prueba_yair
+  "GLOBALS {
+    list<int> nums1 = make-list(1, 2, 3);
+    list<float> nums2 = make-list(1.5, 2.3, 3.8);
+    vector<int> nums3 = [1, 2, 3];
+    vector<float> nums4 = [1.5, 2.3, 3.8];
+    dict<string, int> edades = {\"Yair\" : 25, \"Javier\" : 58};
+    dict<string, void> datos = {\"Nombre\" : \"Luis\", \"Edad\" : 58, \"Casado\" : True};
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(nums1, nums2, nums3, nums4);
+        print(edades, datos);
+        nums3
+      }
+    }
+  }")
+
+
+;; Listas: todas las primitivas
+;; Sale: 1 (2 3) (1 2 3 4 5) 3 3 / True False True False / (1 2 3)
+;; la ultima linea muestra que l no cambio (es inmutable)
+(define prueba_yair_listas
+  "GLOBALS {
+    list<int> l = make-list(1, 2, 3);
+    list<int> vacia = empty;
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(head(l), tail(l), append(l, make-list(4, 5)), ref-list(l, 2), length(l));
+        print(empty?(vacia), empty?(l), list?(l), list?(5));
+        print(l);
+        l
+      }
+    }
+  }")
+
+
+
+
+;; Vectores: todas las primitivas y un for que recorre el vector
+;; Sale: [10, 2, 3, 4] / [10, 3, 4] / [10, 99, 3, 4] 99 4 True ["x", "x"] / "suma" 116
+(define prueba_yair_vectores
+  "GLOBALS {
+    vector<int> v = [1, 2, 3];
+    vector<string> nombres = make-vector(2, \"x\");
+    int i = 0;
+    int suma = 0;
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        set-vector(v, 0, 10);
+        append-vector(v, 4);
+        print(v);
+        delete-val-vector(v, 1);
+        print(v);
+        insert-val-vector(v, 99, 1);
+        print(v, ref-vector(v, 1), length(v), vector?(v), nombres);
+        for (i -> 0 ; (i < length(v)) ; i -> (i + 1)) {
+          suma -> (suma + ref-vector(v, i))
+        };
+        print(\"suma\", suma);
+        v
+      }
+    }
+  }")
+
+
+;; Diccionarios: todas las primitivas
+;; Sale: 30 / {"Juan": 25, "Ana": 31, "Luis": 20} {1: True, 2: False} True / ("Juan" "Ana" "Luis") (25 31 20)
+(define prueba_yair_dicts
+  "GLOBALS {
+    dict<string, int> edades = {\"Juan\" : 25, \"Ana\" : 30};
+    dict<int, bool> vistos = make-dict(1 : True);
+  }
+  PROGRAM {
+    proc main () {
+      return BLOCK {
+        print(ref-dict(edades, \"Ana\"));
+        set-dict(edades, \"Ana\", 31);
+        append-dict(edades, \"Luis\", 20);
+        append-dict(vistos, 2, False);
+        print(edades, vistos, dict?(edades));
+        print(keys-dict(edades), values-dict(edades));
+        edades
+      }
+    }
+  }")
+
+
+
+
+;; Pruebas de errores: cada una tiene que dar su error
+;; (execute-logicfusion error_yair_1) ... (execute-logicfusion error_yair_6)
+
+;; 1. una list<int> con un elemento que no es entero
+(define error_yair_1
+  "GLOBALS { list<int> l = make-list(1, 2.5); }
+   PROGRAM { proc main () { return l } }")
+
+;; 2. cambiar un elemento de un vector<int> por un bool
+(define error_yair_2
+  "GLOBALS { vector<int> v = [1, 2]; }
+   PROGRAM { proc main () { return set-vector(v, 0, True) } }")
+
+;; 3. agregar a un dict<string, int> una clave que no es string
+(define error_yair_3
+  "GLOBALS { dict<string, int> d = {\"a\" : 1}; }
+   PROGRAM { proc main () { return append-dict(d, 5, 2) } }")
+
+;; 4. posicion que no existe en el vector
+(define error_yair_4
+  "GLOBALS { vector<int> v = [1, 2]; }
+   PROGRAM { proc main () { return ref-vector(v, 5) } }")
+
+;; 5. head de una lista vacia
+(define error_yair_5
+  "GLOBALS { list<int> l = empty; }
+   PROGRAM { proc main () { return head(l) } }")
+
+;; 6. claves repetidas al crear el diccionario
+(define error_yair_6
+  "GLOBALS { dict<string, int> d = {\"a\" : 1, \"a\" : 2}; }
+   PROGRAM { proc main () { return d } }")
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
 
